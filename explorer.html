@@ -1,0 +1,161 @@
+<!-- explorer.html (responsive) -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Mini Blockchain Explorer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+    h1 { font-size: 34px; margin-bottom: 12px; }
+    button {
+      padding: 10px 14px;
+      margin: 6px;
+      border: none;
+      background: #007bff;
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover { background: #0056b3; }
+    input[type=text], input[type=number] {
+      padding: 10px;
+      margin: 6px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    pre {
+      background:#f4f4f4;
+      padding:12px;
+      border-radius:6px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .row {
+      margin:16px 0;
+    }
+    label {
+      display:block;
+      margin-bottom:6px;
+      font-weight:600;
+    }
+
+    /* Responsive layout */
+    @media (min-width: 700px) {
+      .row.flex {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .row.flex input {
+        flex: 1;
+      }
+      .row.flex button {
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Mini Blockchain Explorer</h1>
+
+  <div>
+    <button onclick="viewBlockchain()">View Blockchain</button>
+    <button onclick="viewMempool()">View Mempool</button>
+    <button onclick="viewStakes()">View Stakes</button>
+    <button onclick="viewAllBalances()">All Balances</button>
+  </div>
+
+  <div class="row flex">
+    <label>Check balance for address:</label>
+    <input id="address" type="text" placeholder="address (example: 1857...)">
+    <button onclick="checkBalance()">Check Balance</button>
+  </div>
+
+  <div class="row flex">
+    <label>Send Transaction</label>
+    <input id="tx_from" type="text" placeholder="sender address">
+    <input id="tx_to" type="text" placeholder="recipient address">
+    <input id="tx_amt" type="number" placeholder="amount">
+    <button onclick="sendTx()">Send Tx</button>
+  </div>
+
+  <div class="row flex">
+    <label>Stake (reserve coins as stake)</label>
+    <input id="stake_addr" type="text" placeholder="address">
+    <input id="stake_amt" type="number" placeholder="amount">
+    <button onclick="stake()">Stake</button>
+  </div>
+
+  <div class="row">
+    <label>Force Produce / Forge Block (PoS)</label>
+    <button onclick="forge()">Forge Block</button>
+  </div>
+
+  <div class="row flex">
+    <label>Get specific block index</label>
+    <input id="block_index" type="number" value="0">
+    <button onclick="getBlock()">Get Block</button>
+  </div>
+
+  <h3>Result</h3>
+  <pre id="result">No action yet</pre>
+
+<script>
+async function fetchJson(path, opts){
+  try{
+    const r = await fetch(path, opts);
+    const text = await r.text();
+    try { return JSON.parse(text); } catch(e) { return text; }
+  }catch(e){
+    return {error: String(e)};
+  }
+}
+
+function show(obj){
+  document.getElementById('result').textContent = JSON.stringify(obj, null, 2);
+}
+
+async function viewBlockchain(){ show(await fetchJson('/blocks')); }
+async function viewMempool(){ show(await fetchJson('/mempool')); }
+async function viewStakes(){ show(await fetchJson('/stakes')); }
+async function viewAllBalances(){ show(await fetchJson('/balances')); }
+
+async function checkBalance(){
+  const a = document.getElementById('address').value.trim();
+  if(!a) return alert('enter address');
+  show(await fetchJson('/balance/' + encodeURIComponent(a)));
+}
+
+async function sendTx(){
+  const from = document.getElementById('tx_from').value.trim();
+  const to = document.getElementById('tx_to').value.trim();
+  const amt = Number(document.getElementById('tx_amt').value);
+  if(!from || !to || !(amt > 0)) return alert('fill fields');
+  show(await fetchJson('/tx', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({sender: from, recipient: to, amount: amt})}));
+}
+
+async function stake(){
+  const addr = document.getElementById('stake_addr').value.trim();
+  const amt = Number(document.getElementById('stake_amt').value);
+  if(!addr || !(amt > 0)) return alert('fill fields');
+  show(await fetchJson('/stake', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({address: addr, amount: amt})}));
+}
+
+async function forge(){
+  show(await fetchJson('/forge', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({})}));
+}
+
+async function getBlock(){
+  const idx = Number(document.getElementById('block_index').value);
+  show(await fetchJson('/block/' + idx));
+}
+</script>
+</body>
+</html>
